@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment History{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">Payment History</h1>
+      </div>
+      <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+          <li class="breadcrumb-item active">Payment History</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">All Transactions</h3>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for transaction in transactions %}
+            <tr>
+              <td>{{ transaction.created_at|date:"M d, Y - g:i A" }}</td>
+              <td>
+                <span class="badge badge-{% if transaction.transaction_type == 'membership' %}primary{% else %}info{% endif %}">
+                  {{ transaction.get_transaction_type_display }}
+                </span>
+              </td>
+              <td>
+                {% if transaction.membership %}
+                  {{ transaction.membership.club.name }}
+                {% elif transaction.event_registration %}
+                  {{ transaction.event_registration.event.title }}
+                {% endif %}
+              </td>
+              <td>KES {{ transaction.amount }}</td>
+              <td>
+                {% if transaction.status == 'completed' %}
+                  <span class="badge badge-success">Completed</span>
+                {% elif transaction.status == 'pending' %}
+                  <span class="badge badge-warning">Pending</span>
+                {% else %}
+                  <span class="badge badge-danger">Failed</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if transaction.mpesa_receipt_number %}
+                  <code>{{ transaction.mpesa_receipt_number }}</code>
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center">No transactions yet</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+  </div>
+</section>
+{% endblock %}

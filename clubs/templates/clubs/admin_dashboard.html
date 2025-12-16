@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Club Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">{{ club.name }} - Admin Dashboard</h1>
+      </div>
+      <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+          <li class="breadcrumb-item active">Admin Dashboard</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    
+    <!-- Club Selector -->
+    {% if admin_clubs.count > 1 %}
+    <div class="row mb-3">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-body">
+            <form method="get" class="form-inline">
+              <label class="mr-2">Select Club:</label>
+              <select name="club_id" class="form-control mr-2" onchange="this.form.submit()">
+                {% for admin_club in admin_clubs %}
+                <option value="{{ admin_club.id }}" {% if admin_club.id == club.id %}selected{% endif %}>
+                  {{ admin_club.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    <!-- Stats Boxes -->
+    <div class="row">
+      <div class="col-lg-3 col-6">
+        <div class="small-box bg-info">
+          <div class="inner">
+            <h3>{{ total_members }}</h3>
+            <p>Total Members</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <a href="{% url 'manage_members' %}?club_id={{ club.id }}" class="small-box-footer">
+            Manage Members <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-6">
+        <div class="small-box bg-success">
+          <div class="inner">
+            <h3>{{ paid_members }}</h3>
+            <p>Paid Members</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <a href="{% url 'manage_members' %}?club_id={{ club.id }}&status=paid" class="small-box-footer">
+            View Details <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-6">
+        <div class="small-box bg-warning">
+          <div class="inner">
+            <h3>{{ pending_members }}</h3>
+            <p>Pending Payments</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-exclamation-triangle"></i>
+          </div>
+          <a href="{% url 'manage_members' %}?club_id={{ club.id }}&status=pending" class="small-box-footer">
+            View Details <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-6">
+        <div class="small-box bg-danger">
+          <div class="inner">
+            <h3>KES {{ total_revenue|floatformat:0 }}</h3>
+            <p>Total Revenue</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-money-bill-wave"></i>
+          </div>
+          <a href="#" class="small-box-footer">
+            View Report <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Quick Actions</h3>
+          </div>
+          <div class="card-body">
+            <a href="{% url 'create_event' club.id %}" class="btn btn-primary">
+              <i class="fas fa-plus"></i> Create Event
+            </a>
+            <a href="{% url 'announcements' %}?club_id={{ club.id }}" class="btn btn-info">
+              <i class="fas fa-bullhorn"></i> Post Announcement
+            </a>
+            <a href="{% url 'manage_members' %}?club_id={{ club.id }}" class="btn btn-success">
+              <i class="fas fa-users-cog"></i> Manage Members
+            </a>
+            <a href="{% url 'manage_events' %}?club_id={{ club.id }}" class="btn btn-warning">
+              <i class="fas fa-calendar-check"></i> Manage Events
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Members & Upcoming Events -->
+    <div class="row">
+      
+      <!-- Recent Members -->
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recent Members</h3>
+            <div class="card-tools">
+              <a href="{% url 'manage_members' %}?club_id={{ club.id }}" class="btn btn-tool">
+                View All
+              </a>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-striped">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Joined</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for member in recent_members %}
+                <tr>
+                  <td>{{ member.student.get_full_name }}</td>
+                  <td>{{ member.joined_date|date:"M d, Y" }}</td>
+                  <td>
+                    {% if member.payment_status == 'paid' %}
+                      <span class="badge badge-success">Paid</span>
+                    {% elif member.payment_status == 'pending' %}
+                      <span class="badge badge-warning">Pending</span>
+                    {% else %}
+                      <span class="badge badge-danger">Failed</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="3" class="text-center">No members yet</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming Events -->
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Upcoming Events</h3>
+            <div class="card-tools">
+              <a href="{% url 'manage_events' %}?club_id={{ club.id }}" class="btn btn-tool">
+                View All
+              </a>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-striped">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Date</th>
+                  <th>Attendees</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for event in upcoming_events %}
+                <tr>
+                  <td>{{ event.title }}</td>
+                  <td>{{ event.date|date:"M d, Y" }}</td>
+                  <td>{{ event.attendee_count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="3" class="text-center">No upcoming events</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer text-center">
+            <a href="{% url 'create_event' club.id %}" class="btn btn-primary btn-sm">
+              <i class="fas fa-plus"></i> Create New Event
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recent Transactions</h3>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-striped">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Student</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for transaction in recent_transactions %}
+                <tr>
+                  <td>{{ transaction.completed_at|date:"M d, Y - g:i A" }}</td>
+                  <td>{{ transaction.user.get_full_name }}</td>
+                  <td>
+                    <span class="badge badge-primary">
+                      {{ transaction.get_transaction_type_display }}
+                    </span>
+                  </td>
+                  <td>KES {{ transaction.amount }}</td>
+                  <td><code>{{ transaction.mpesa_receipt_number }}</code></td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="5" class="text-center">No transactions yet</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Clubs{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">My Clubs</h1>
+      </div>
+      <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+          <li class="breadcrumb-item active">My Clubs</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    
+    {% if memberships %}
+    <div class="row">
+      {% for membership in memberships %}
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">{{ membership.club.name }}</h3>
+            <div class="card-tools">
+              {% if membership.payment_status == 'paid' %}
+                <span class="badge badge-success">Active</span>
+              {% elif membership.payment_status == 'pending' %}
+                <span class="badge badge-warning">Pending Payment</span>
+              {% else %}
+                <span class="badge badge-danger">Payment Failed</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="card-body">
+            <p>{{ membership.club.description|truncatewords:30 }}</p>
+            
+            <ul class="list-group list-group-unbordered mb-3">
+              <li class="list-group-item">
+                <b>Category</b> 
+                <span class="float-right">{{ membership.club.get_category_display }}</span>
+              </li>
+              <li class="list-group-item">
+                <b>Joined</b> 
+                <span class="float-right">{{ membership.joined_date|date:"M d, Y" }}</span>
+              </li>
+              <li class="list-group-item">
+                <b>Role</b> 
+                <span class="float-right">{{ membership.get_role_display }}</span>
+              </li>
+            </ul>
+            
+            <a href="{% url 'club_detail' membership.club.id %}" class="btn btn-primary btn-block">
+              View Club Details
+            </a>
+            
+            {% if membership.payment_status == 'pending' %}
+            <a href="{% url 'pay_membership' membership.club.id %}" class="btn btn-warning btn-block mt-2">
+              Complete Payment
+            </a>
+            {% elif membership.payment_status == 'failed' %}
+            <a href="{% url 'pay_membership' membership.club.id %}" class="btn btn-danger btn-block mt-2">
+              Retry Payment
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    
+    {% else %}
+    <div class="callout callout-info">
+      <h5><i class="icon fas fa-info"></i> No clubs yet!</h5>
+      <p>You haven't joined any clubs. Browse available clubs and join your favorites!</p>
+      <a href="{% url 'club_list' %}" class="btn btn-primary">
+        <i class="fas fa-search"></i> Browse Clubs
+      </a>
+    </div>
+    {% endif %}
+    
+  </div>
+</section>
+{% endblock %}

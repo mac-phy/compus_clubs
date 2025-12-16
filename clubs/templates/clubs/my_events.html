@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Events{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">My Events</h1>
+      </div>
+      <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+          <li class="breadcrumb-item active">My Events</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    
+    {% if registrations %}
+    <div class="row">
+      {% for registration in registrations %}
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">{{ registration.event.title }}</h3>
+            <div class="card-tools">
+              {% if registration.payment_status == 'paid' %}
+                <span class="badge badge-success">Confirmed</span>
+              {% elif registration.payment_status == 'pending' %}
+                <span class="badge badge-warning">Payment Pending</span>
+              {% else %}
+                <span class="badge badge-danger">Payment Failed</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="card-body">
+            <p><strong>Club:</strong> {{ registration.event.club.name }}</p>
+            <p><strong>Date:</strong> {{ registration.event.date|date:"M d, Y - g:i A" }}</p>
+            <p><strong>Location:</strong> {{ registration.event.location }}</p>
+            <p><strong>Price:</strong> 
+              {% if registration.event.price > 0 %}
+                KES {{ registration.event.price }}
+              {% else %}
+                FREE
+              {% endif %}
+            </p>
+            <p><strong>Registered:</strong> {{ registration.registered_at|date:"M d, Y" }}</p>
+            
+            <a href="{% url 'event_detail' registration.event.id %}" class="btn btn-primary btn-sm">
+              View Details
+            </a>
+            
+            {% if registration.payment_status == 'pending' %}
+            <a href="{% url 'pay_event' registration.event.id %}" class="btn btn-warning btn-sm">
+              Complete Payment
+            </a>
+            {% elif registration.payment_status == 'failed' %}
+            <a href="{% url 'pay_event' registration.event.id %}" class="btn btn-danger btn-sm">
+              Retry Payment
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    
+    {% else %}
+    <div class="callout callout-info">
+      <h5><i class="icon fas fa-info"></i> No events yet!</h5>
+      <p>You haven't registered for any events. Check out upcoming events!</p>
+      <a href="{% url 'event_list' %}" class="btn btn-primary">
+        <i class="fas fa-calendar"></i> Browse Events
+      </a>
+    </div>
+    {% endif %}
+    
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Members - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">Manage Members - {{ club.name }}</h1>
+      </div>
+      <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}?club_id={{ club.id }}">Dashboard</a></li>
+          <li class="breadcrumb-item active">Manage Members</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    
+    <!-- Statistics Cards -->
+    <div class="row">
+      <div class="col-lg-4 col-6">
+        <div class="small-box bg-success">
+          <div class="inner">
+            <h3>{{ paid_members }}</h3>
+            <p>Paid Members</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+        </div>
+      </div>
+      
+      <div class="col-lg-4 col-6">
+        <div class="small-box bg-warning">
+          <div class="inner">
+            <h3>{{ pending_members }}</h3>
+            <p>Pending Payment</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-clock"></i>
+          </div>
+        </div>
+      </div>
+      
+      <div class="col-lg-4 col-6">
+        <div class="small-box bg-info">
+          <div class="inner">
+            <h3>{{ total_members }}</h3>
+            <p>Total Members</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-users"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="card">
+      <div class="card-body">
+        <form method="get" class="form-inline">
+          <div class="form-group mr-3">
+            <label class="mr-2">Search:</label>
+            <input type="text" name="search" class="form-control" 
+                   placeholder="Name, Reg No, Email..." 
+                   value="{{ search_query }}">
+          </div>
+          
+          <div class="form-group mr-3">
+            <label class="mr-2">Status:</label>
+            <select name="status" class="form-control">
+              <option value="">All</option>
+              <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option>
+              <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+              <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+            </select>
+          </div>
+          
+          <button type="submit" class="btn btn-primary mr-2">
+            <i class="fas fa-search"></i> Search
+          </button>
+         <a href="{% url 'manage_members' %}" class="btn btn-secondary mr-2">
+
+            <i class="fas fa-redo"></i> Reset
+          </a>
+         <a href="{% url 'export_members' %}" class="btn btn-success">
+               <i class="fas fa-file-excel"></i> Export to Excel
+          </a>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Members Table -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Members List ({{ members.count }})</h3>
+      </div>
+      <div class="card-body p-0 table-responsive">
+        <table class="table table-striped table-hover">
+          <thead>
+            <tr>
+              <th style="width: 10px">#</th>
+              <th>Name</th>
+              <th>Reg. No.</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Role</th>
+              <th>Payment</th>
+              <th>Joined</th>
+              <th style="width: 200px">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for member in members %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>
+                <strong>{{ member.student.get_full_name }}</strong>
+                {% if member.student.course %}
+                <br><small class="text-muted">{{ member.student.course }}</small>
+                {% endif %}
+              </td>
+              <td>{{ member.student.registration_number }}</td>
+              <td>{{ member.student.email }}</td>
+              <td>{{ member.student.phone_number|default:"-" }}</td>
+              <td>
+                {% if member.role == 'president' %}
+                  <span class="badge badge-danger">
+                    <i class="fas fa-crown"></i> President
+                  </span>
+                {% elif member.role == 'admin' %}
+                  <span class="badge badge-primary">
+                    <i class="fas fa-user-shield"></i> Admin
+                  </span>
+                {% elif member.role == 'secretary' %}
+                  <span class="badge badge-info">
+                    <i class="fas fa-pen"></i> Secretary
+                  </span>
+                {% elif member.role == 'treasurer' %}
+                  <span class="badge badge-warning">
+                    <i class="fas fa-money-bill"></i> Treasurer
+                  </span>
+                {% else %}
+                  <span class="badge badge-secondary">Member</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if member.payment_status == 'paid' %}
+                  <span class="badge badge-success">
+                    <i class="fas fa-check"></i> Paid
+                  </span>
+                {% elif member.payment_status == 'pending' %}
+                  <span class="badge badge-warning">
+                    <i class="fas fa-clock"></i> Pending
+                  </span>
+                {% else %}
+                  <span class="badge badge-danger">
+                    <i class="fas fa-times"></i> Failed
+                  </span>
+                {% endif %}
+              </td>
+              <td>{{ member.joined_date|date:"M d, Y" }}</td>
+              <td>
+                <div class="btn-group btn-group-sm">
+                  <!-- Edit Role Button -->
+                  <button type="button" class="btn btn-info" data-toggle="modal" 
+                          data-target="#editRoleModal{{ member.id }}">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  
+                  <!-- View Details Button -->
+                  <button type="button" class="btn btn-primary" data-toggle="modal" 
+                          data-target="#viewMemberModal{{ member.id }}">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  
+                  <!-- Remove Button -->
+                  {% if member.role != 'president' %}
+                  <button type="button" class="btn btn-danger" data-toggle="modal" 
+                          data-target="#removeMemberModal{{ member.id }}">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+
+            <!-- Edit Role Modal -->
+            <div class="modal fade" id="editRoleModal{{ member.id }}" tabindex="-1">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header bg-info">
+                    <h4 class="modal-title">Edit Member Role</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                  </div>
+                  <form method="post" action="{% url 'update_member_role' member.id %}">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                      <p><strong>Member:</strong> {{ member.student.get_full_name }}</p>
+                      <p><strong>Current Role:</strong> {{ member.get_role_display }}</p>
+                      
+                      <div class="form-group">
+                        <label>New Role:</label>
+                        <select name="role" class="form-control" required>
+                          <option value="member" {% if member.role == 'member' %}selected{% endif %}>Member</option>
+                          <option value="secretary" {% if member.role == 'secretary' %}selected{% endif %}>Secretary</option>
+                          <option value="treasurer" {% if member.role == 'treasurer' %}selected{% endif %}>Treasurer</option>
+                          <option value="admin" {% if member.role == 'admin' %}selected{% endif %}>Admin/Vice President</option>
+                          {% if member.role != 'president' %}
+                          <option value="president" {% if member.role == 'president' %}selected{% endif %}>President</option>
+                          {% endif %}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                      <button type="submit" class="btn btn-info">Update Role</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- View Member Details Modal -->
+            <div class="modal fade" id="viewMemberModal{{ member.id }}" tabindex="-1">
+              <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                  <div class="modal-header bg-primary">
+                    <h4 class="modal-title">Member Details</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="row">
+                      <div class="col-md-6">
+                        <p><strong>Full Name:</strong> {{ member.student.get_full_name }}</p>
+                        <p><strong>Username:</strong> {{ member.student.username }}</p>
+                        <p><strong>Registration No:</strong> {{ member.student.registration_number }}</p>
+                        <p><strong>Email:</strong> {{ member.student.email }}</p>
+                        <p><strong>Phone:</strong> {{ member.student.phone_number|default:"Not provided" }}</p>
+                      </div>
+                      <div class="col-md-6">
+                        <p><strong>Course:</strong> {{ member.student.course|default:"Not provided" }}</p>
+                        <p><strong>Year:</strong> 
+                          {% if member.student.year_of_study %}
+                            Year {{ member.student.year_of_study }}
+                          {% else %}
+                            Not provided
+                          {% endif %}
+                        </p>
+                        <p><strong>Role in Club:</strong> {{ member.get_role_display }}</p>
+                        <p><strong>Payment Status:</strong> 
+                          <span class="badge badge-{% if member.payment_status == 'paid' %}success{% elif member.payment_status == 'pending' %}warning{% else %}danger{% endif %}">
+                            {{ member.get_payment_status_display }}
+                          </span>
+                        </p>
+                        <p><strong>Joined:</strong> {{ member.joined_date|date:"F d, Y" }}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Remove Member Modal -->
+            {% if member.role != 'president' %}
+            <div class="modal fade" id="removeMemberModal{{ member.id }}" tabindex="-1">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header bg-danger">
+                    <h4 class="modal-title">Remove Member</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                  </div>
+                  <form method="post" action="{% url 'remove_member' member.id %}">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                      <p>Are you sure you want to remove <strong>{{ member.student.get_full_name }}</strong> from {{ club.name }}?</p>
+                      <div class="alert alert-warning">
+                        <i class="icon fas fa-exclamation-triangle"></i>
+                        This action cannot be undone. The member will lose access to club events and resources.
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                      <button type="submit" class="btn btn-danger">Yes, Remove Member</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+
+            {% empty %}
+            <tr>
+              <td colspan="9" class="text-center py-4">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No members found.</p>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      
+      {% if members %}
+      <div class="card-footer clearfix">
+        <div class="float-left">
+          Showing {{ members.count }} member{{ members.count|pluralize }}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</section>
+{% endblock %}

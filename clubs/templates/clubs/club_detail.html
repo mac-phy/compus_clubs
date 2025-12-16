@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ club.name }}{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      
+      <!-- Club Info Sidebar -->
+      <div class="col-md-3">
+        <div class="card card-primary card-outline">
+          <div class="card-body box-profile">
+            <div class="text-center">
+              <i class="fas fa-users fa-5x text-primary"></i>
+            </div>
+            
+            <h3 class="profile-username text-center mt-3">{{ club.name }}</h3>
+            <p class="text-muted text-center">{{ club.get_category_display }}</p>
+
+            {% if is_member %}
+              <span class="badge badge-success btn-block mb-2">✓ Active Member</span>
+            {% elif has_pending_payment %}
+              <span class="badge badge-warning btn-block mb-2">Payment Pending</span>
+              <a href="{% url 'pay_membership' club.id %}" class="btn btn-primary btn-block">
+                <b>Complete Payment</b>
+              </a>
+            {% else %}
+              <a href="{% url 'join_club' club.id %}" class="btn btn-primary btn-block">
+                <b>Join Club</b>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Club Stats -->
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">Club Statistics</h3>
+          </div>
+          <div class="card-body">
+            <strong><i class="fas fa-users mr-1"></i> Members</strong>
+            <p class="text-muted">{{ club.member_count }}</p>
+            <hr>
+
+            <strong><i class="fas fa-calendar mr-1"></i> Upcoming Events</strong>
+            <p class="text-muted">{{ upcoming_events_count }}</p>
+            <hr>
+
+            <strong><i class="fas fa-money-bill mr-1"></i> Membership Fee</strong>
+            <p class="text-muted">
+              {% if club.membership_fee > 0 %}
+                KES {{ club.membership_fee }}
+              {% else %}
+                FREE
+              {% endif %}
+            </p>
+            <hr>
+
+            <strong><i class="fas fa-clock mr-1"></i> Founded</strong>
+            <p class="text-muted">{{ club.founded_date|date:"F Y" }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Content with Tabs -->
+      <div class="col-md-9">
+        <div class="card">
+          <div class="card-header p-2">
+            <ul class="nav nav-pills">
+              <li class="nav-item">
+                <a class="nav-link active" href="#about" data-toggle="tab">About</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#events" data-toggle="tab">Events ({{ upcoming_events_count }})</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#members" data-toggle="tab">Members ({{ club.member_count }})</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="card-body">
+            <div class="tab-content">
+              
+              <!-- About Tab -->
+              <div class="active tab-pane" id="about">
+                <h5>About {{ club.name }}</h5>
+                <p>{{ club.description }}</p>
+                
+                <h5 class="mt-4">Objectives</h5>
+                <ul>
+                  {% for line in club.objectives.splitlines %}
+                    {% if line.strip %}
+                      <li>{{ line }}</li>
+                    {% endif %}
+                  {% endfor %}
+                </ul>
+
+                <h5 class="mt-4">Activities</h5>
+                <p>{{ club.activities }}</p>
+
+                <h5 class="mt-4">Leadership</h5>
+                <p><strong>President:</strong> {{ club.president_name }}</p>
+              </div>
+
+              <!-- Events Tab -->
+              <div class="tab-pane" id="events">
+                {% if club_events %}
+                  {% for event in club_events %}
+                  <div class="card mb-3">
+                    <div class="card-body">
+                      <h5 class="card-title">
+                        {{ event.title }}
+                        {% if event.price > 0 %}
+                          <span class="badge badge-warning float-right">KES {{ event.price }}</span>
+                        {% else %}
+                          <span class="badge badge-success float-right">FREE</span>
+                        {% endif %}
+                      </h5>
+                      <p class="card-text">{{ event.description }}</p>
+                      <p class="text-muted">
+                        <i class="fas fa-calendar"></i> {{ event.date|date:"M d, Y - g:i A" }} | 
+                        <i class="fas fa-map-marker-alt"></i> {{ event.location }}
+                      </p>
+                      {% if is_member %}
+                        <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-primary">
+                          View Details
+                        </a>
+                      {% else %}
+                        <p class="text-warning"><i class="fas fa-lock"></i> Join the club to register for events</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="callout callout-info">
+                    <p>No upcoming events scheduled.</p>
+                  </div>
+                {% endif %}
+              </div>
+
+              <!-- Members Tab -->
+              <div class="tab-pane" id="members">
+                <table class="table table-striped">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Registration No.</th>
+                      <th>Joined</th>
+                      <th>Role</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for membership in club_members %}
+                    <tr>
+                      <td>{{ membership.student.get_full_name }}</td>
+                      <td>{{ membership.student.registration_number }}</td>
+                      <td>{{ membership.joined_date|date:"M d, Y" }}</td>
+                      <td>
+                        <span class="badge badge-{% if membership.role == 'member' %}secondary{% else %}primary{% endif %}">
+                          {{ membership.get_role_display }}
+                        </span>
+                      </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                      <td colspan="4" class="text-center">No members yet. Be the first to join!</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+{% endblock %}

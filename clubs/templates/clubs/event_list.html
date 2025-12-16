@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Browse Events{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">Upcoming Events</h1>
+      </div>
+      <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+          <li class="breadcrumb-item active">Events</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    
+    <!-- Filters -->
+    <div class="card">
+      <div class="card-body">
+        <form method="get" class="form-inline">
+          <div class="form-group mr-3">
+            <label class="mr-2">Club:</label>
+            <select name="club" class="form-control">
+              <option value="">All Clubs</option>
+              {% for club in clubs %}
+              <option value="{{ club.id }}" {% if selected_club == club.id|stringformat:"s" %}selected{% endif %}>
+                {{ club.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          
+          <div class="form-group mr-3">
+            <label class="mr-2">Category:</label>
+            <select name="category" class="form-control">
+              <option value="">All Categories</option>
+              <option value="sports" {% if selected_category == 'sports' %}selected{% endif %}>Sports</option>
+              <option value="academic" {% if selected_category == 'academic' %}selected{% endif %}>Academic</option>
+              <option value="arts" {% if selected_category == 'arts' %}selected{% endif %}>Arts & Culture</option>
+              <option value="tech" {% if selected_category == 'tech' %}selected{% endif %}>Technology</option>
+              <option value="social" {% if selected_category == 'social' %}selected{% endif %}>Social</option>
+            </select>
+          </div>
+          
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-filter"></i> Filter
+          </button>
+          <a href="{% url 'event_list' %}" class="btn btn-secondary ml-2">
+            <i class="fas fa-redo"></i> Reset
+          </a>
+        </form>
+      </div>
+    </div>
+
+    <!-- Events Grid -->
+    <div class="row">
+      {% for event in events %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card">
+          {% if event.poster %}
+          <img src="{{ event.poster.url }}" class="card-img-top" alt="{{ event.title }}" style="height: 200px; object-fit: cover;">
+          {% else %}
+          <div class="card-img-top bg-gradient-primary d-flex align-items-center justify-content-center" style="height: 200px;">
+            <i class="fas fa-calendar-alt fa-5x text-white opacity-50"></i>
+          </div>
+          {% endif %}
+          
+          <div class="card-body">
+            <h5 class="card-title">{{ event.title }}</h5>
+            <p class="card-text text-muted small">{{ event.club.name }}</p>
+            <p class="card-text">{{ event.description|truncatewords:20 }}</p>
+            
+            <ul class="list-unstyled">
+              <li><i class="fas fa-calendar text-primary"></i> {{ event.date|date:"M d, Y - g:i A" }}</li>
+              <li><i class="fas fa-map-marker-alt text-danger"></i> {{ event.location }}</li>
+              <li>
+                <i class="fas fa-ticket-alt text-success"></i> 
+                {% if event.price > 0 %}
+                  KES {{ event.price }}
+                {% else %}
+                  FREE
+                {% endif %}
+              </li>
+              {% if event.max_attendees %}
+              <li>
+                <i class="fas fa-users text-info"></i> 
+                {{ event.attendee_count }}/{{ event.max_attendees }} registered
+              </li>
+              {% endif %}
+            </ul>
+            
+            <a href="{% url 'event_detail' event.id %}" class="btn btn-primary btn-block">
+              View Details
+            </a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="callout callout-info">
+          <h5>No upcoming events</h5>
+          <p>There are no events scheduled at the moment. Check back later!</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    
+  </div>
+</section>
+{% endblock %}

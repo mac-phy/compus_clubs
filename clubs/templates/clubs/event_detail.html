@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      
+      <!-- Event Image & Info -->
+      <div class="col-md-4">
+        {% if event.poster %}
+        <img src="{{ event.poster.url }}" class="img-fluid rounded mb-3" alt="{{ event.title }}">
+        {% else %}
+        <div class="bg-gradient-primary rounded mb-3 d-flex align-items-center justify-content-center" style="height: 300px;">
+          <i class="fas fa-calendar-alt fa-5x text-white opacity-50"></i>
+        </div>
+        {% endif %}
+        
+        <div class="card">
+          <div class="card-header bg-primary">
+            <h3 class="card-title text-white">Event Details</h3>
+          </div>
+          <div class="card-body">
+            <p><strong><i class="fas fa-calendar"></i> Date:</strong><br>
+            {{ event.date|date:"l, F d, Y" }}<br>
+            {{ event.date|date:"g:i A" }}</p>
+            
+            <p><strong><i class="fas fa-map-marker-alt"></i> Location:</strong><br>
+            {{ event.location }}</p>
+            
+            <p><strong><i class="fas fa-users"></i> Organized by:</strong><br>
+            <a href="{% url 'club_detail' event.club.id %}">{{ event.club.name }}</a></p>
+            
+            <p><strong><i class="fas fa-ticket-alt"></i> Entry Fee:</strong><br>
+            {% if event.price > 0 %}
+              <span class="text-success font-weight-bold">KES {{ event.price }}</span>
+            {% else %}
+              <span class="badge badge-success">FREE</span>
+            {% endif %}
+            </p>
+            
+            {% if event.max_attendees %}
+            <p><strong><i class="fas fa-user-friends"></i> Capacity:</strong><br>
+            {{ event.attendee_count }}/{{ event.max_attendees }} registered</p>
+            {% endif %}
+          </div>
+        </div>
+        
+        <!-- Registration Actions -->
+        <div class="card mt-3">
+          <div class="card-body">
+            {% if is_registered %}
+              {% if registration.payment_status == 'paid' %}
+                <div class="alert alert-success">
+                  <i class="icon fas fa-check-circle"></i>
+                  You're registered for this event!
+                </div>
+                <p class="text-sm text-muted">
+                  Registration Date: {{ registration.registered_at|date:"M d, Y" }}
+                </p>
+              {% elif registration.payment_status == 'pending' %}
+                <div class="alert alert-warning">
+                  <i class="icon fas fa-exclamation-triangle"></i>
+                  Payment pending
+                </div>
+                <a href="{% url 'pay_event' event.id %}" class="btn btn-warning btn-block">
+                  Complete Payment
+                </a>
+              {% endif %}
+            {% else %}
+              {% if not is_member %}
+                <div class="alert alert-info">
+                  <i class="icon fas fa-info-circle"></i>
+                  You must be a member of {{ event.club.name }} to register
+                </div>
+                <a href="{% url 'club_detail' event.club.id %}" class="btn btn-primary btn-block">
+                  Join Club First
+                </a>
+              {% elif event.max_attendees and event.attendee_count >= event.max_attendees %}
+                <div class="alert alert-danger">
+                  <i class="icon fas fa-times-circle"></i>
+                  Event is full
+                </div>
+              {% else %}
+                <a href="{% url 'register_for_event' event.id %}" class="btn btn-success btn-block">
+                  <i class="fas fa-user-plus"></i> Register Now
+                </a>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+        
+      </div>
+      
+      <!-- Event Description -->
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">{{ event.title }}</h3>
+            <div class="card-tools">
+              {% if event.is_upcoming %}
+                <span class="badge badge-success">Upcoming</span>
+              {% else %}
+                <span class="badge badge-secondary">Past Event</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="card-body">
+            <h5>About This Event</h5>
+            <p>{{ event.description|linebreaks }}</p>
+            
+            <hr>
+            
+            <h5>Event Schedule</h5>
+            <p><strong>Start Time:</strong> {{ event.date|date:"g:i A" }}</p>
+            <p><strong>Duration:</strong> Approximately 2-3 hours</p>
+            
+            <hr>
+            
+            <h5>What to Bring</h5>
+            <ul>
+              <li>Student ID card</li>
+              <li>Comfortable attire</li>
+              <li>Enthusiasm and readiness to participate!</li>
+            </ul>
+            
+            <hr>
+            
+            <h5>Contact Information</h5>
+            <p>For questions about this event, contact {{ event.club.name }} through the club admin.</p>
+            
+          </div>
+        </div>
+        
+        <!-- Registered Attendees (if registered) -->
+        {% if is_registered and registration.payment_status == 'paid' %}
+        <div class="card mt-3">
+          <div class="card-header">
+            <h3 class="card-title">Other Attendees ({{ event.attendee_count }})</h3>
+          </div>
+          <div class="card-body">
+            <p class="text-muted">You'll meet fellow club members at this event!</p>
+          </div>
+        </div>
+        {% endif %}
+        
+      </div>
+      
+    </div>
+  </div>
+</section>
+{% endblock %}

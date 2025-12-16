@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Pay Event Fee{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      
+      <!-- Event Info -->
+      <div class="col-md-5">
+        <div class="card card-primary card-outline">
+          <div class="card-header">
+            <h3 class="card-title">Event Information</h3>
+          </div>
+          <div class="card-body">
+            {% if event.poster %}
+            <img src="{{ event.poster.url }}" class="img-fluid rounded mb-3" alt="{{ event.title }}">
+            {% endif %}
+            
+            <h4>{{ event.title }}</h4>
+            <p class="text-muted">{{ event.club.name }}</p>
+            <p><i class="fas fa-calendar"></i> {{ event.date|date:"M d, Y - g:i A" }}</p>
+            <p><i class="fas fa-map-marker-alt"></i> {{ event.location }}</p>
+          </div>
+        </div>
+
+        <!-- Pricing Card -->
+        <div class="card card-success">
+          <div class="card-header">
+            <h3 class="card-title">Event Fee</h3>
+          </div>
+          <div class="card-body">
+            <div class="text-center">
+              <h1 class="display-4">KES {{ event.price }}</h1>
+              <p class="text-muted">Per person</p>
+            </div>
+            <hr>
+            <h5>Your ticket includes:</h5>
+            <ul class="list-unstyled">
+              <li><i class="fas fa-check text-success"></i> Event entry</li>
+              <li><i class="fas fa-check text-success"></i> Refreshments</li>
+              <li><i class="fas fa-check text-success"></i> Event materials</li>
+              <li><i class="fas fa-check text-success"></i> Certificate of attendance</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Form -->
+      <div class="col-md-7">
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">Complete Payment</h3>
+          </div>
+          
+          <form method="post" action="{% url 'process_event_payment' event.id %}">
+            {% csrf_token %}
+            
+            <div class="card-body">
+              <h5 class="mb-3">Payment Method: M-Pesa</h5>
+              
+              <div class="form-group">
+                <label>Student Name</label>
+                <input type="text" class="form-control" value="{{ request.user.get_full_name }}" readonly>
+              </div>
+
+              <div class="form-group">
+                <label>Registration Number</label>
+                <input type="text" class="form-control" value="{{ request.user.registration_number }}" readonly>
+              </div>
+
+              <div class="form-group">
+                <label for="phone_number">M-Pesa Phone Number *</label>
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                  </div>
+                  <input type="tel" 
+                         class="form-control" 
+                         id="phone_number" 
+                         name="phone_number" 
+                         placeholder="254712345678" 
+                         pattern="254[0-9]{9}"
+                         value="{{ request.user.phone_number|default:'' }}"
+                         required>
+                </div>
+                <small class="form-text text-muted">
+                  Enter number in format: 254712345678
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label>Amount to Pay</label>
+                <input type="text" class="form-control form-control-lg text-success font-weight-bold" 
+                       value="KES {{ event.price }}" readonly>
+              </div>
+
+              <div class="form-group">
+                <div class="icheck-primary">
+                  <input type="checkbox" id="terms" required>
+                  <label for="terms">
+                    I agree to the event terms and understand payments are non-refundable
+                  </label>
+                </div>
+              </div>
+
+              <div class="callout callout-info">
+                <h5><i class="icon fas fa-info"></i> Payment Instructions:</h5>
+                <ol class="mb-0">
+                  <li>Enter your M-Pesa phone number</li>
+                  <li>Click "Pay Now"</li>
+                  <li>Check your phone for STK push prompt</li>
+                  <li>Enter M-Pesa PIN</li>
+                  <li>Receive confirmation</li>
+                </ol>
+              </div>
+
+            </div>
+
+            <div class="card-footer">
+              <button type="submit" class="btn btn-success btn-lg btn-block">
+                <i class="fas fa-lock"></i> Pay KES {{ event.price }} Now
+              </button>
+              <a href="{% url 'event_detail' event.id %}" class="btn btn-default btn-block mt-2">
+                Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+</section>
+{% endblock %}

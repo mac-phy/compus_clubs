@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Browse Clubs{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">Available Clubs</h1>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      {% for club in clubs %}
+      <div class="col-md-4">
+        <div class="card card-primary card-outline">
+          <div class="card-body box-profile">
+            <div class="text-center">
+              <i class="fas fa-users fa-5x text-primary"></i>
+            </div>
+            
+            <h3 class="profile-username text-center mt-3">{{ club.name }}</h3>
+            <p class="text-muted text-center">{{ club.get_category_display }}</p>
+            
+            <p class="text-center">{{ club.description|truncatewords:20 }}</p>
+
+            <ul class="list-group list-group-unbordered mb-3">
+              <li class="list-group-item">
+                <b>Members</b> 
+                <a class="float-right">{{ club.member_count }}</a>
+              </li>
+              <li class="list-group-item">
+                <b>Membership Fee</b> 
+                <a class="float-right text-success">
+                  {% if club.membership_fee > 0 %}
+                    KES {{ club.membership_fee }}
+                  {% else %}
+                    FREE
+                  {% endif %}
+                </a>
+              </li>
+            </ul>
+
+            <a href="{% url 'club_detail' club.id %}" class="btn btn-primary btn-block">
+              <b>View Details</b>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-md-12">
+        <div class="callout callout-info">
+          <h5>No clubs found</h5>
+          <p>There are no clubs available yet.</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

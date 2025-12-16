@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Announcements{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">Announcements - {{ club.name }}</h1>
+      </div>
+    </div>
+</div>
+</div>
+<section class="content">
+  <div class="container-fluid">
+    <!-- Post Announcement Form -->
+<div class="card card-primary">
+  <div class="card-header">
+    <h3 class="card-title">Post New Announcement</h3>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <div class="card-body">
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" name="title" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea name="content" class="form-control" rows="4" required></textarea>
+      </div>
+    </div>
+    <div class="card-footer">
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-bullhorn"></i> Post Announcement
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Recent Announcements -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Recent Announcements</h3>
+  </div>
+  <div class="card-body">
+    {% for announcement in announcements %}
+    <div class="card mb-3">
+      <div class="card-header">
+        <h5 class="card-title mb-0">{{ announcement.title }}</h5>
+        <small class="text-muted">
+          Posted by {{ announcement.posted_by.get_full_name }} on {{ announcement.created_at|date:"M d, Y - g:i A" }}
+        </small>
+      </div>
+      <div class="card-body">
+        {{ announcement.content|linebreaks }}
+      </div>
+    </div>
+    {% empty %}
+    <p class="text-muted">No announcements yet.</p>
+    {% endfor %}
+  </div>
+</div>
+</div>
+</section>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register | Campus Clubs System</title>
+
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/icheck-bootstrap/3.0.1/icheck-bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
+</head>
+<body class="hold-transition register-page">
+<div class="register-box" style="width: 600px;">
+  <div class="card card-outline card-primary">
+    <div class="card-header text-center">
+      <a href="{% url 'home' %}" class="h1"><b>Campus</b>Clubs</a>
+    </div>
+    <div class="card-body">
+      <p class="login-box-msg">Register as a new user</p>
+
+      {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible">
+          <button type="button" class="close" data-dismiss="alert">×</button>
+          {{ message }}
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post" action="{% url 'register' %}">
+        {% csrf_token %}
+        
+        <!-- Role Selection -->
+        <div class="form-group">
+          <label>I am registering as: *</label>
+          <select name="role" id="role-select" class="form-control" required onchange="toggleRoleFields()">
+            <option value="student">Student (Regular Member)</option>
+            <option value="club_admin">Club Administrator (President/Officer)</option>
+            <option value="patron">Club Patron (Staff/Faculty)</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="input-group mb-3">
+              <input type="text" name="first_name" class="form-control" placeholder="First Name" required>
+              <div class="input-group-append">
+                <div class="input-group-text">
+                  <span class="fas fa-user"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="input-group mb-3">
+              <input type="text" name="last_name" class="form-control" placeholder="Last Name" required>
+              <div class="input-group-append">
+                <div class="input-group-text">
+                  <span class="fas fa-user"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group mb-3">
+          <input type="text" name="registration_number" class="form-control" placeholder="Registration Number" required>
+          <div class="input-group-append">
+            <div class="input-group-text">
+              <span class="fas fa-id-card"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group mb-3">
+          <input type="email" name="email" class="form-control" placeholder="Email" required>
+          <div class="input-group-append">
+            <div class="input-group-text">
+              <span class="fas fa-envelope"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group mb-3">
+          <input type="tel" name="phone_number" class="form-control" placeholder="Phone Number (254712345678)">
+          <div class="input-group-append">
+            <div class="input-group-text">
+              <span class="fas fa-phone"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Student-specific fields -->
+        <div id="student-fields">
+          <div class="input-group mb-3">
+            <input type="text" name="course" class="form-control" placeholder="Course/Program">
+            <div class="input-group-append">
+              <div class="input-group-text">
+                <span class="fas fa-graduation-cap"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-group mb-3">
+            <select name="year_of_study" class="form-control">
+              <option value="">Select Year of Study</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+            </select>
+            <div class="input-group-append">
+              <div class="input-group-text">
+                <span class="fas fa-calendar"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Club Admin/Patron specific fields -->
+        <div id="admin-fields" style="display: none;">
+          <div class="callout callout-info">
+            <h5><i class="icon fas fa-info"></i> Club Administrator Registration</h5>
+            <p>Select the club you will be managing and your position.</p>
+          </div>
+
+          <div class="form-group">
+            <label>Select Club: *</label>
+            <select name="club_id" id="club-select" class="form-control">
+              <option value="">-- Select Club --</option>
+              {% for club in clubs %}
+              <option value="{{ club.id }}">{{ club.name }} ({{ club.get_category_display }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group" id="position-field">
+            <label>Your Position: *</label>
+            <select name="position" class="form-control">
+              <option value="">-- Select Position --</option>
+              <option value="president">President (Main Leader)</option>
+              <option value="admin">Vice President</option>
+              <option value="secretary">Secretary</option>
+              <option value="treasurer">Treasurer</option>
+            </select>
+            <small class="text-muted">Note: Each club can only have ONE person in each position.</small>
+          </div>
+        </div>
+
+        <div class="input-group mb-3">
+          <input type="text" name="username" class="form-control" placeholder="Username" required>
+          <div class="input-group-append">
+            <div class="input-group-text">
+              <span class="fas fa-user-circle"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group mb-3">
+          <input type="password" name="password1" class="form-control" placeholder="Password" required>
+          <div class="input-group-append">
+            <div class="input-group-text">
+              <span class="fas fa-lock"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group mb-3">
+          <input type="password" name="password2" class="form-control" placeholder="Confirm Password" required>
+          <div class="input-group-append">
+            <div class="input-group-text">
+              <span class="fas fa-lock"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-8">
+            <div class="icheck-primary">
+              <input type="checkbox" id="agreeTerms" name="terms" value="agree" required>
+              <label for="agreeTerms">
+                I agree to the <a href="#">terms</a>
+              </label>
+            </div>
+          </div>
+          <div class="col-4">
+            <button type="submit" class="btn btn-primary btn-block">Register</button>
+          </div>
+        </div>
+      </form>
+
+      <a href="{% url 'login' %}" class="text-center">I already have an account</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+
+<script>
+function toggleRoleFields() {
+  var role = document.getElementById('role-select').value;
+  var studentFields = document.getElementById('student-fields');
+  var adminFields = document.getElementById('admin-fields');
+  var positionField = document.getElementById('position-field');
+  var clubSelect = document.getElementById('club-select');
+  
+  if (role === 'student') {
+    studentFields.style.display = 'block';
+    adminFields.style.display = 'none';
+    clubSelect.removeAttribute('required');
+  } else if (role === 'club_admin') {
+    studentFields.style.display = 'none';
+    adminFields.style.display = 'block';
+    positionField.style.display = 'block';
+    clubSelect.setAttribute('required', 'required');
+  } else if (role === 'patron') {
+    studentFields.style.display = 'none';
+    adminFields.style.display = 'block';
+    positionField.style.display = 'none';
+    clubSelect.setAttribute('required', 'required');
+  }
+}
+
+// Initialize on page load
+toggleRoleFields();
+</script>
+</body>
+</html>

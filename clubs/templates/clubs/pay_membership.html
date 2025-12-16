@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Pay Membership Fee{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      
+      <!-- Club Info Card -->
+      <div class="col-md-5">
+        <div class="card card-primary card-outline">
+          <div class="card-header">
+            <h3 class="card-title">Club Information</h3>
+          </div>
+          <div class="card-body box-profile">
+            <div class="text-center">
+              <i class="fas fa-users fa-5x text-primary"></i>
+            </div>
+            <h3 class="profile-username text-center mt-3">{{ club.name }}</h3>
+            <p class="text-muted text-center">{{ club.get_category_display }}</p>
+          </div>
+        </div>
+
+        <!-- Pricing Card -->
+        <div class="card card-success">
+          <div class="card-header">
+            <h3 class="card-title">Membership Fee</h3>
+          </div>
+          <div class="card-body">
+            <div class="text-center">
+              <h1 class="display-4">KES {{ club.membership_fee }}</h1>
+              <p class="text-muted">One-time payment</p>
+            </div>
+            <hr>
+            <h5>What's Included:</h5>
+            <ul class="list-unstyled">
+              <li><i class="fas fa-check text-success"></i> Access to all club events</li>
+              <li><i class="fas fa-check text-success"></i> Voting rights in club decisions</li>
+              <li><i class="fas fa-check text-success"></i> Digital membership card</li>
+              <li><i class="fas fa-check text-success"></i> Club resources and materials</li>
+              <li><i class="fas fa-check text-success"></i> Networking opportunities</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Form Card -->
+      <div class="col-md-7">
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">Complete Payment</h3>
+          </div>
+          
+          <form id="payment-form" method="post" action="{% url 'process_membership_payment' club.id %}">
+            {% csrf_token %}
+            
+            <div class="card-body">
+
+              <h5 class="mb-3">Payment Method: M-Pesa</h5>
+              
+              <div class="form-group">
+                <label>Student Name</label>
+                <input type="text" class="form-control" value="{{ request.user.get_full_name }}" readonly>
+              </div>
+
+              <div class="form-group">
+                <label>Registration Number</label>
+                <input type="text" class="form-control" value="{{ request.user.registration_number }}" readonly>
+              </div>
+
+              <div class="form-group">
+                <label for="phone_number">M-Pesa Phone Number *</label>
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                  </div>
+                  <input type="tel" 
+                         class="form-control" 
+                         id="phone_number" 
+                         name="phone_number" 
+                         placeholder="254712345678" 
+                         pattern="254[0-9]{9}"
+                         value="{{ request.user.phone_number|default:'' }}"
+                         required>
+                </div>
+                <small class="form-text text-muted">
+                  Enter number in format: 254712345678 (without +)
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label>Amount to Pay</label>
+                <input type="text" class="form-control form-control-lg text-success font-weight-bold" 
+                       value="KES {{ club.membership_fee }}" readonly>
+              </div>
+
+              <div class="form-group">
+                <div class="icheck-primary">
+                  <input type="checkbox" id="terms" name="terms" required>
+                  <label for="terms">
+                    I agree to the club membership terms and understand 
+                    that the payment is non-refundable
+                  </label>
+                </div>
+              </div>
+
+              <div class="callout callout-info">
+                <h5><i class="icon fas fa-info"></i> Payment Instructions:</h5>
+                <ol class="mb-0">
+                  <li>Enter your M-Pesa phone number above</li>
+                  <li>Click "Pay Now" button below</li>
+                  <li>You will receive an STK push prompt on your phone</li>
+                  <li>Enter your M-Pesa PIN to complete payment</li>
+                  <li>You'll receive a confirmation SMS</li>
+                </ol>
+              </div>
+
+            </div>
+
+            <div class="card-footer">
+              <button type="submit" class="btn btn-success btn-lg btn-block" id="pay-button">
+                <i class="fas fa-lock"></i> Pay KES {{ club.membership_fee }} Now
+              </button>
+              <a href="{% url 'club_detail' club.id %}" class="btn btn-default btn-block mt-2">
+                Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+
+        <!-- Security Notice -->
+        <div class="callout callout-success">
+          <h5><i class="icon fas fa-shield-alt"></i> Secure Payment</h5>
+          <p class="mb-0">
+            Your payment is processed securely through Safaricom M-Pesa. 
+            We do not store your M-Pesa PIN or any sensitive payment information.
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loading-modal" data-backdrop="static" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center py-5">
+        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+          <span class="sr-only">Loading...</span>
+        </div>
+        <h4 class="mt-3">Processing Payment...</h4>
+        <p>Please check your phone for the M-Pesa prompt</p>
+        <p class="text-muted">Enter your PIN to complete the transaction</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('payment-form').addEventListener('submit', function(e) {
+  // Show loading modal
+  $('#loading-modal').modal('show');
+  
+  // Disable submit button to prevent double submission
+  var payButton = document.getElementById('pay-button');
+  payButton.disabled = true;
+  payButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+});
+</script>
+{% endblock %}

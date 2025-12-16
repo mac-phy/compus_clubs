@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Events{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0">
+          {% if club %}
+            Manage Events - {{ club.name }}
+          {% else %}
+            Select a Club
+          {% endif %}
+        </h1>
+      </div>
+      <div class="col-sm-6">
+        {% if club %}
+          <!-- Only show button if club exists -->
+          <a href="{% url 'create_event' club.id %}" class="btn btn-primary float-right">
+            <i class="fas fa-plus"></i> Create New Event
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="container-fluid">
+    
+    {% if not club %}
+      <!-- Show club selection if no club is selected -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Select a Club to Manage Events</h3>
+        </div>
+        <div class="card-body">
+          <div class="list-group">
+            {% for c in clubs %}
+              <a href="{% url 'manage_events' %}?club_id={{ c.id }}" class="list-group-item list-group-item-action">
+                {{ c.name }}
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <!-- Show events only if club is selected -->
+      <div class="row">
+        {% for event in events %}
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">{{ event.title }}</h3>
+              <div class="card-tools">
+                {% if event.is_upcoming %}
+                  <span class="badge badge-success">Upcoming</span>
+                {% else %}
+                  <span class="badge badge-secondary">Past</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="card-body">
+              <p>{{ event.description|truncatewords:30 }}</p>
+              <p><strong>Date:</strong> {{ event.date|date:"M d, Y - g:i A" }}</p>
+              <p><strong>Location:</strong> {{ event.location }}</p>
+              <p><strong>Price:</strong> 
+                {% if event.price > 0 %}
+                  KES {{ event.price }}
+                {% else %}
+                  FREE
+                {% endif %}
+              </p>
+              <p><strong>Registered:</strong> {{ event.attendee_count }}
+                {% if event.max_attendees %} / {{ event.max_attendees }}{% endif %}
+              </p>
+              
+              <a href="{% url 'event_detail' event.id %}" class="btn btn-primary btn-sm">
+                View Details
+              </a>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <div class="callout callout-info">
+            <h5>No events yet</h5>
+            <p>Create your first event to get started!</p>
+            <a href="{% url 'create_event' club.id %}" class="btn btn-primary">
+              <i class="fas fa-plus"></i> Create Event
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endblock %}

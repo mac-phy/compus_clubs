@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment Status{% endblock %}
+
+{% block extra_css %}
+<style>
+  .status-pending { color: #ffc107; }
+  .status-completed { color: #28a745; }
+  .status-failed { color: #dc3545; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Payment Status</h3>
+          </div>
+          <div class="card-body text-center">
+            
+            {% if transaction.status == 'pending' %}
+            <!-- Pending Status -->
+            <div class="spinner-border text-warning mb-3" style="width: 4rem; height: 4rem;" role="status">
+              <span class="sr-only">Loading...</span>
+            </div>
+            <h3 class="status-pending">Processing Payment...</h3>
+            <p class="lead">Please check your phone for the M-Pesa prompt</p>
+            <p>Enter your M-Pesa PIN to complete the transaction</p>
+            
+            <div class="alert alert-info mt-4">
+              <i class="icon fas fa-info-circle"></i>
+              <strong>Transaction Details:</strong><br>
+              Amount: KES {{ transaction.amount }}<br>
+              Phone: {{ transaction.phone_number }}<br>
+              Reference: {{ transaction.checkout_request_id }}
+            </div>
+            
+            <button onclick="location.reload()" class="btn btn-primary mt-3">
+              <i class="fas fa-sync"></i> Refresh Status
+            </button>
+            
+            {% elif transaction.status == 'completed' %}
+            <!-- Success Status -->
+            <i class="fas fa-check-circle text-success" style="font-size: 5rem;"></i>
+            <h3 class="text-success mt-3">Payment Successful!</h3>
+            <p class="lead">Your payment has been processed successfully</p>
+            
+            <div class="alert alert-success mt-4">
+              <strong>Receipt Details:</strong><br>
+              Amount Paid: KES {{ transaction.amount }}<br>
+              M-Pesa Code: {{ transaction.mpesa_receipt_number }}<br>
+              Date: {{ transaction.completed_at|date:"M d, Y - g:i A" }}
+            </div>
+            
+            {% if transaction.membership %}
+            <a href="{% url 'club_detail' transaction.membership.club.id %}" class="btn btn-success btn-lg mt-3">
+              <i class="fas fa-users"></i> Go to Club
+            </a>
+            {% elif transaction.event_registration %}
+            <a href="{% url 'event_detail' transaction.event_registration.event.id %}" class="btn btn-success btn-lg mt-3">
+              <i class="fas fa-calendar"></i> Go to Event
+            </a>
+            {% endif %}
+            
+            {% else %}
+            <!-- Failed Status -->
+            <i class="fas fa-times-circle text-danger" style="font-size: 5rem;"></i>
+            <h3 class="text-danger mt-3">Payment Failed</h3>
+            <p class="lead">Your payment could not be processed</p>
+            
+            <div class="alert alert-danger mt-4">
+              <strong>Possible reasons:</strong>
+              <ul class="text-left">
+                <li>Insufficient funds in M-Pesa account</li>
+                <li>Incorrect M-Pesa PIN entered</li>
+                <li>Payment cancelled by user</li>
+                <li>Network timeout</li>
+              </ul>
+            </div>
+            
+            {% if transaction.membership %}
+            <a href="{% url 'pay_membership' transaction.membership.club.id %}" class="btn btn-primary btn-lg mt-3">
+              <i class="fas fa-redo"></i> Try Again
+            </a>
+            {% endif %}
+            
+            {% endif %}
+            
+            <hr class="my-4">
+            
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">
+              <i class="fas fa-home"></i> Back to Dashboard
+            </a>
+            <a href="{% url 'payment_history' %}" class="btn btn-outline-secondary">
+              <i class="fas fa-history"></i> Payment History
+            </a>
+            
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if transaction.status == 'pending' %}
+<script>
+  // Auto-refresh every 5 seconds for pending payments
+  setTimeout(function() {
+    location.reload();
+  }, 5000);
+</script>
+{% endif %}
+{% endblock %}
