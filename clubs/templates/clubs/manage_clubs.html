@@ -78,13 +78,13 @@
                   <i class="fas fa-tachometer-alt"></i> Dashboard
                 </a>
                 <div class="btn-group btn-group-sm d-flex mt-2">
-                  <a href="{% url 'manage_members' item.club.id %}" class="btn btn-info flex-fill">
+                  <a href="{% url 'manage_members' %}" class="btn btn-info flex-fill">
                     <i class="fas fa-users"></i> Members
                   </a>
-                  <a href="{% url 'manage_events' item.club.id %}" class="btn btn-warning flex-fill">
+                  <a href="{% url 'manage_events'  %}" class="btn btn-warning flex-fill">
                     <i class="fas fa-calendar"></i> Events
                   </a>
-                 <a href="{% url 'announcements' item.club.id %}" class="btn btn-success flex-fill">
+                 <a href="{% url 'announcements'  %}" class="btn btn-success flex-fill">
                    <i class="fas fa-bullhorn"></i> Announce
                 </a>
                 </div>

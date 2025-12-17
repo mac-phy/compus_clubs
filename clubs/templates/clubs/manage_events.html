@@ -19,7 +19,7 @@
       <div class="col-sm-6">
         {% if club %}
           <!-- Only show button if club exists -->
-          <a href="{% url 'create_event' club.id %}" class="btn btn-primary float-right">
+          <a href="{% url 'create_event' %}" class="btn btn-primary float-right">
             <i class="fas fa-plus"></i> Create New Event
           </a>
         {% endif %}
@@ -40,7 +40,7 @@
         <div class="card-body">
           <div class="list-group">
             {% for c in clubs %}
-              <a href="{% url 'manage_events' %}?club_id={{ c.id }}" class="list-group-item list-group-item-action">
+              <a href="{% url 'manage_events' % }" class="list-group-item list-group-item-action">
                 {{ c.name }}
               </a>
             {% endfor %}
@@ -78,7 +78,7 @@
                 {% if event.max_attendees %} / {{ event.max_attendees }}{% endif %}
               </p>
               
-              <a href="{% url 'event_detail' event.id %}" class="btn btn-primary btn-sm">
+              <a href="{% url 'event_detail' %}" class="btn btn-primary btn-sm">
                 View Details
               </a>
             </div>
@@ -89,7 +89,7 @@
           <div class="callout callout-info">
             <h5>No events yet</h5>
             <p>Create your first event to get started!</p>
-            <a href="{% url 'create_event' club.id %}" class="btn btn-primary">
+            <a href="{% url 'create_event' %}" class="btn btn-primary">
               <i class="fas fa-plus"></i> Create Event
             </a>
           </div>

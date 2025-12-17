@@ -13,6 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib.sites.shortcuts import get_current_site
 TEST_MODE = True  
 from django.db.models import Count, Sum, Q
+from django.utils.timezone import now
 
 
 from functools import wraps
@@ -659,26 +660,20 @@ def admin_dashboard(request):
 #         "club": club,
 #         "members": members
 #     })
+@login_required
 def manage_members(request):
-    # Clubs where the user is patron
+    # Get clubs where the user is a patron
     clubs = Club.objects.filter(patron=request.user)
 
     if not clubs.exists():
         messages.error(request, "You are not assigned as a patron to any club.")
         return redirect("dashboard")
 
-    # Select club
-    if clubs.count() == 1:
-        club = clubs.first()
-    else:
-        club_id = request.GET.get("club_id")
-        if not club_id:
-            messages.error(request, "Please select a club.")
-            return redirect("dashboard")
-        club = get_object_or_404(clubs, id=club_id)
+    # Automatically pick the first club if multiple exist
+    club = clubs.first()
 
-    # Fetch members safely
-    members = club.memberships.select_related("student")
+    # Fetch members correctly
+    members = club.memberships.select_related("student").all()
 
     # Statistics
     total_members = members.count()
@@ -700,27 +695,39 @@ def manage_members(request):
 
 @login_required
 def manage_events(request):
-    """Manage club events"""
+    """Manage club events without using club_id in URL"""
+    
     if request.user.role != 'club_admin':
         messages.error(request, 'You do not have admin access.')
         return redirect('dashboard')
-    
-    # Get club
-    club_id = request.GET.get('club_id')
-    if not club_id:
-        messages.error(request, 'Please select a club.')
-        return redirect('admin_dashboard')
-    
-    club = get_object_or_404(Club, id=club_id)
-    
-    # Get all events for this club
-    events = Event.objects.filter(club=club).order_by('-date')
-    
+
+    # Get all clubs the user manages
+    clubs = Club.objects.filter(patron=request.user)
+
+    if not clubs.exists():
+        messages.error(request, 'You are not assigned to any club.')
+        return redirect('dashboard')
+
+    selected_club = None
+
+    # Auto-select if only one club
+    if clubs.count() == 1:
+        selected_club = clubs.first()
+
+    # Allow POST selection if multiple clubs
+    elif request.method == 'POST':
+        club_name = request.POST.get('club_name')
+        selected_club = clubs.filter(name=club_name).first()
+
+    # Get events for the selected club
+    events = Event.objects.filter(club=selected_club).order_by('-date') if selected_club else None
+
     context = {
-        'club': club,
+        'clubs': clubs,
+        'club': selected_club,
         'events': events,
     }
-    
+
     return render(request, 'clubs/manage_events.html', context)
 
 
@@ -814,23 +821,34 @@ def announcements(request):
     
     return render(request, 'clubs/announcements.html', context)
 @login_required
+
 def manage_clubs(request):
-    """Manage clubs (for super admin or patrons)"""
-    # Get clubs where user has admin access
     admin_clubs = Club.objects.filter(
         Q(memberships__student=request.user,
-           memberships__role__in=['admin', 'patron ','president']) |
-
+          memberships__role__in=['admin', 'patron', 'president']) |
         Q(patron=request.user)
     ).distinct()
-    
+
+    clubs_with_stats = []
+
+    for club in admin_clubs:
+        members = club.memberships.all()
+        revenue = members.filter(payment_status='paid', transaction__isnull=False)\
+                         .aggregate(total=Sum('transaction__amount'))['total'] or 0
+
+        clubs_with_stats.append({
+            'club': club,
+            'total_members': members.count(),
+            'paid_members': members.filter(payment_status='paid').count(),
+            'upcoming_events': club.events.filter(date__gte=now()).count(),
+            'revenue': revenue,
+        })
+
     context = {
-        'clubs': admin_clubs,
+        'clubs_with_stats': clubs_with_stats,
     }
-    
+
     return render(request, 'clubs/manage_clubs.html', context)
-
-
 # @login_required
 # def manage_clubs(request):
 #     return render(request, 'clubs/manage_clubs.html')
